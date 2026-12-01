@@ -10,16 +10,24 @@ namespace CarWash.Infrastructure.PostgreSQL.Data;
 /// <param name="options">Настройки подключения.</param>
 public class CarWashDbContext(DbContextOptions<CarWashDbContext> options) : DbContext(options)
 {
-    /// <summary>Клиенты.</summary>
+    /// <summary>
+    /// Клиенты.
+    /// </summary>
     public DbSet<Client> Clients => Set<Client>();
 
-    /// <summary>Автомобили.</summary>
+    /// <summary>
+    /// Автомобили.
+    /// </summary>
     public DbSet<Car> Cars => Set<Car>();
 
-    /// <summary>Услуги.</summary>
+    /// <summary>
+    /// Услуги.
+    /// </summary>
     public DbSet<Service> Services => Set<Service>();
 
-    /// <summary>Заказы.</summary>
+    /// <summary>
+    /// Заказы.
+    /// </summary>
     public DbSet<Order> Orders => Set<Order>();
 
     /// <summary>

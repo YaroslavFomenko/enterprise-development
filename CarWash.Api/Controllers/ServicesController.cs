@@ -1,6 +1,7 @@
 ﻿using CarWash.Application.Contracts.Dtos;
 using CarWash.Application.Contracts.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace CarWash.Api.Controllers;
 
@@ -135,6 +136,7 @@ public class ServicesController(IServiceService service, ILogger<ServicesControl
     /// <returns>204 No Content.</returns>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
@@ -143,6 +145,11 @@ public class ServicesController(IServiceService service, ILogger<ServicesControl
             await service.DeleteAsync(id, cancellationToken);
             logger.LogInformation("Удалена услуга с Id {Id}.", id);
             return NoContent();
+        }
+        catch (DbUpdateException)
+        {
+            logger.LogWarning("Нельзя удалить услугу с Id {Id}, так как есть связанные заказы.", id);
+            return BadRequest(new { message = "Нельзя удалить услугу, так как с ней связаны заказы." });
         }
         catch (Exception ex)
         {

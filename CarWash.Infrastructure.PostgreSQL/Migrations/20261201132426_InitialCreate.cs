@@ -9,7 +9,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace CarWash.Infrastructure.PostgreSQL.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialSchema : Migration
+    public partial class InitialCreate : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -18,51 +18,51 @@ namespace CarWash.Infrastructure.PostgreSQL.Migrations
                 name: "clients",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
+                    id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    FullName = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
-                    Phone = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false)
+                    full_name = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
+                    phone = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_clients", x => x.Id);
+                    table.PrimaryKey("pk_clients", x => x.id);
                 });
 
             migrationBuilder.CreateTable(
                 name: "services",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
+                    id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    Name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    Category = table.Column<int>(type: "integer", nullable: false),
-                    Price = table.Column<decimal>(type: "numeric", nullable: false),
-                    DurationMinutes = table.Column<int>(type: "integer", nullable: false)
+                    name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    category = table.Column<int>(type: "integer", nullable: false),
+                    price = table.Column<decimal>(type: "numeric", nullable: false),
+                    duration_minutes = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_services", x => x.Id);
+                    table.PrimaryKey("pk_services", x => x.id);
                 });
 
             migrationBuilder.CreateTable(
                 name: "cars",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
+                    id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    LicensePlate = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
-                    Brand = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
-                    Category = table.Column<int>(type: "integer", nullable: false),
-                    ClientId = table.Column<int>(type: "integer", nullable: false)
+                    license_plate = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    brand = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    category = table.Column<int>(type: "integer", nullable: false),
+                    client_id = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_cars", x => x.Id);
+                    table.PrimaryKey("pk_cars", x => x.id);
                     table.ForeignKey(
-                        name: "FK_cars_clients_ClientId",
-                        column: x => x.ClientId,
+                        name: "fk_cars_clients_client_id",
+                        column: x => x.client_id,
                         principalTable: "clients",
-                        principalColumn: "Id",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                 });
 
@@ -70,40 +70,40 @@ namespace CarWash.Infrastructure.PostgreSQL.Migrations
                 name: "orders",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
+                    id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    ClientId = table.Column<int>(type: "integer", nullable: false),
-                    ServiceId = table.Column<int>(type: "integer", nullable: false),
-                    CarId = table.Column<int>(type: "integer", nullable: false),
-                    StartTime = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
-                    BoxNumber = table.Column<int>(type: "integer", nullable: false)
+                    client_id = table.Column<int>(type: "integer", nullable: false),
+                    service_id = table.Column<int>(type: "integer", nullable: false),
+                    car_id = table.Column<int>(type: "integer", nullable: false),
+                    start_time = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    box_number = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_orders", x => x.Id);
+                    table.PrimaryKey("pk_orders", x => x.id);
                     table.ForeignKey(
-                        name: "FK_orders_cars_CarId",
-                        column: x => x.CarId,
+                        name: "fk_orders_cars_car_id",
+                        column: x => x.car_id,
                         principalTable: "cars",
-                        principalColumn: "Id",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_orders_clients_ClientId",
-                        column: x => x.ClientId,
+                        name: "fk_orders_clients_client_id",
+                        column: x => x.client_id,
                         principalTable: "clients",
-                        principalColumn: "Id",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_orders_services_ServiceId",
-                        column: x => x.ServiceId,
+                        name: "fk_orders_services_service_id",
+                        column: x => x.service_id,
                         principalTable: "services",
-                        principalColumn: "Id",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.InsertData(
                 table: "clients",
-                columns: new[] { "Id", "FullName", "Phone" },
+                columns: new[] { "id", "full_name", "phone" },
                 values: new object[,]
                 {
                     { 1, "Иванов Иван Иванович", "+7 (911) 100-00-01" },
@@ -122,7 +122,7 @@ namespace CarWash.Infrastructure.PostgreSQL.Migrations
 
             migrationBuilder.InsertData(
                 table: "services",
-                columns: new[] { "Id", "Category", "DurationMinutes", "Name", "Price" },
+                columns: new[] { "id", "category", "duration_minutes", "name", "price" },
                 values: new object[,]
                 {
                     { 1, 0, 15, "Экспресс-мойка", 300m },
@@ -139,7 +139,7 @@ namespace CarWash.Infrastructure.PostgreSQL.Migrations
 
             migrationBuilder.InsertData(
                 table: "cars",
-                columns: new[] { "Id", "Brand", "Category", "ClientId", "LicensePlate" },
+                columns: new[] { "id", "brand", "category", "client_id", "license_plate" },
                 values: new object[,]
                 {
                     { 1, "Toyota Camry", 0, 1, "А123ВС77" },
@@ -158,7 +158,7 @@ namespace CarWash.Infrastructure.PostgreSQL.Migrations
 
             migrationBuilder.InsertData(
                 table: "orders",
-                columns: new[] { "Id", "BoxNumber", "CarId", "ClientId", "ServiceId", "StartTime" },
+                columns: new[] { "id", "box_number", "car_id", "client_id", "service_id", "start_time" },
                 values: new object[,]
                 {
                     { 1, 1, 1, 1, 1, new DateTime(2026, 6, 15, 9, 0, 0, 0, DateTimeKind.Unspecified) },
@@ -179,24 +179,24 @@ namespace CarWash.Infrastructure.PostgreSQL.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_cars_ClientId",
+                name: "ix_cars_client_id",
                 table: "cars",
-                column: "ClientId");
+                column: "client_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_orders_CarId",
+                name: "ix_orders_car_id",
                 table: "orders",
-                column: "CarId");
+                column: "car_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_orders_ClientId",
+                name: "ix_orders_client_id",
                 table: "orders",
-                column: "ClientId");
+                column: "client_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_orders_ServiceId",
+                name: "ix_orders_service_id",
                 table: "orders",
-                column: "ServiceId");
+                column: "service_id");
         }
 
         /// <inheritdoc />

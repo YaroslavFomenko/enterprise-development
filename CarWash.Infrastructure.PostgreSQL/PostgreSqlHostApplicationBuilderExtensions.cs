@@ -1,6 +1,8 @@
 ﻿using CarWash.Application.Contracts.Repositories;
 using CarWash.Infrastructure.PostgreSQL.Data;
 using CarWash.Infrastructure.PostgreSQL.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -21,7 +23,14 @@ public static class PostgreSqlHostApplicationBuilderExtensions
         this IHostApplicationBuilder builder,
         string connectionName)
     {
-        builder.AddNpgsqlDbContext<CarWashDbContext>(connectionName);
+        var connectionString = builder.Configuration.GetConnectionString(connectionName);
+        
+        builder.Services.AddDbContext<CarWashDbContext>(options =>
+        {
+            options.UseNpgsql(connectionString);
+            options.UseSnakeCaseNamingConvention();
+        });
+        
         builder.Services.AddScoped<IClientRepository, ClientRepository>();
         builder.Services.AddScoped<ICarRepository, CarRepository>();
         builder.Services.AddScoped<IServiceRepository, ServiceRepository>();
