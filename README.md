@@ -1,46 +1,55 @@
 # CarWash — Система управления автомойкой
 
-## Лабораторная работа №3: ORM (PostgreSQL + Aspire)
+## Лабораторная работа №4: Инфраструктура (Генератор данных + NATS JetStream)
 
-В рамках третьей лабораторной работы было реализовано хранение данных в реляционной базе данных **PostgreSQL** с использованием **Entity Framework Core**. Настроена оркестрация приложения через **.NET Aspire**. Созданы **миграции** для формирования схемы базы данных и первичного заполнения.
+В рамках четвертой лабораторной работы было реализовано отдельное приложение-генератор данных, которое взаимодействует с основным сервером через брокер сообщений **NATS** с использованием **JetStream**. Генерация данных выполняется с помощью библиотеки **Bogus**.
 
 ### Технологии
 
 - .NET 10
 - ASP.NET Core Web API
-- Entity Framework Core
-- PostgreSQL (Npgsql)
+- Entity Framework Core + PostgreSQL
 - .NET Aspire
+- NATS (JetStream)
+- Bogus
 - xUnit v3
 - GitHub Actions
 
 ### Архитектура решения
 
 Решение разделено на проекты:
-- **CarWash.Domain** — доменные сущности (`Client`, `Car`, `Service`, `Order`) и генератор начальных данных (`CarWashDataSeeder`).
+- **CarWash.Domain** — доменные сущности и генератор начальных данных.
 - **CarWash.Application.Contracts** — DTO, интерфейсы сервисов и репозиториев.
-- **CarWash.Application** — бизнес-логика (`ClientService`, `CarService`, `ServiceService`, `OrderService`, `AnalyticsService`).
-- **CarWash.Infrastructure.PostgreSQL** — реализация ORM: `CarWashDbContext`, конфигурация связей, репозитории на EF Core, миграции.
-- **CarWash.Infrastructure.InMemory** — реализация репозиториев в памяти (используется для юнит-тестов).
-- **CarWash.ServiceDefaults** — конфигурация телеметрии и health checks для Aspire.
-- **CarWash.Api** — REST-контроллеры и `Program.cs`.
-- **CarWash.AppHost** — проект оркестратора Aspire (запуск контейнера PostgreSQL и API).
+- **CarWash.Application** — бизнес-логика.
+- **CarWash.Infrastructure.PostgreSQL** — реализация ORM (EF Core, миграции).
+- **CarWash.Infrastructure.InMemory** — реализация репозиториев в памяти (для тестов и переключения провайдера).
+- **CarWash.Infrastructure.Nats** — консьюмер (фоновый сервис), который читает контракты из NATS и сохраняет их в БД.
+- **CarWash.Contracts** — общие контракты (DTO), которые передаются через NATS.
+- **CarWash.Generator** — логика генерации данных с помощью Bogus.
+- **CarWash.Generator.Nats.Host** — хост-приложение генератора, которое публикует контракты в NATS.
+- **CarWash.Api** — REST-контроллеры и DI.
+- **CarWash.ServiceDefaults** — настройки телеметрии и health checks для Aspire.
+- **CarWash.AppHost** — оркестратор Aspire (PostgreSQL, NATS, API, Генератор).
 - **CarWash.Tests** — юнит-тесты.
 - **CarWash.IntegrationTests** — интеграционные тесты с Aspire.
 
-### Реализация ORM (EF Core)
+### Как работает генерация данных (Bogus + NATS)
 
-- **Контекст БД:** создан `CarWashDbContext`, содержащий `DbSet` для всех сущностей.
-- **Маппинг:** для всех таблиц заданы имена (например, `clients`, `orders`) и ограничения (например, `HasMaxLength`). Настроено преобразование `DateTime` в тип PostgreSQL `timestamp without time zone` во избежание ошибок драйвера Npgsql.
-- **Связи:** настроены отношения «один-ко-многим» (Клиент — Автомобили, Заказы; Услуги; и т.д.) с ограничением `DeleteBehavior.Restrict`.
-- **Загрузка данных:** в репозитории заказов реализована явная загрузка связанных сущностей (Eager Loading) с помощью `.Include()`, чтобы избежать `NullReferenceException` при обращении к `Client`, `Car` и `Service`.
-- **Репозитории:** базовый класс `PostgreSqlRepository<T>` реализует CRUD через `DbSet`. Для него созданы наследники (`ClientRepository`, `OrderRepository` и др.).
+1. **Генератор** (`CarWash.Generator.Nats.Host`) при запуске создает стрим `CONTRACTS` в NATS JetStream.
+2. С помощью **Bogus** генерируются контракты клиентов, автомобилей и заказов.
+3. Контракты сериализуются в JSON и отправляются в NATS (subject: `carwash.contracts`).
+4. **Консьюмер** (`NatsConsumerService` в `CarWash.Infrastructure.Nats`) подписывается на этот стрим и читает сообщения.
+5. Каждый контракт обрабатывается: клиент создается в БД (с проверкой на дубликаты), затем автомобиль, затем заказ.
+6. Благодаря **NATS JetStream** сообщения не теряются, если консьюмер временно недоступен (они сохраняются на диске).
 
-### Миграции и заполнение
+### Ретраи при подключении
 
-- Схема базы данных и начальные данные (сиды) генерируются автоматически через EF Core Migrations.
-- Первичное заполнение (12 клиентов, 12 автомобилей, 10 услуг, 15 заказов) задано в `OnModelCreating` с помощью `HasData`.
-- Применение миграций (`MigrateAsync`) выполняется автоматически при старте приложения.
+Как в генераторе, так и в консьюмере реализованы повторные попытки подключения к NATS (до 10 попыток с экспоненциальной задержкой). Если брокер недоступен при старте, приложение не падает, а ждет его появления.
+
+### Миграции и заполнение БД
+
+- Схема БД и начальные данные (сиды) генерируются через EF Core Migrations.
+- Применение миграций (`MigrateAsync`) выполняется автоматически при старте API.
 
 ### Тесты
 
