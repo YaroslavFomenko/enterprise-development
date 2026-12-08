@@ -19,7 +19,7 @@ public class OrderRepository(CarWashDbContext db) : PostgreSqlRepository<Order>(
             .Include(o => o.Client) 
             .Include(o => o.Service) 
             .Include(o => o.Car)     
-            .AsNoTracking()
+            .AsNoTrackingWithIdentityResolution()
             .ToListAsync(cancellationToken);
     }
 }

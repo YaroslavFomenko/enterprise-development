@@ -11,9 +11,11 @@
 
     <ItemGroup>
         <ProjectReference Include="..\CarWash.Api\CarWash.Api.csproj" />
+        <ProjectReference Include="..\CarWash.Generator.Nats.Host\CarWash.Generator.Nats.Host.csproj" />
     </ItemGroup>
 
     <ItemGroup>
+      <PackageReference Include="Aspire.Hosting.Nats" Version="13.6.5" />
       <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="13.6.5" />
     </ItemGroup>
 

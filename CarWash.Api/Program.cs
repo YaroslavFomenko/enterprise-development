@@ -1,6 +1,7 @@
 using CarWash.Application.Contracts.Interfaces;
 using CarWash.Application.Services;
 using CarWash.Infrastructure.InMemory;
+using CarWash.Infrastructure.Nats;
 using CarWash.Infrastructure.PostgreSQL;
 using CarWash.Infrastructure.PostgreSQL.Data;
 using CarWash.ServiceDefaults;
@@ -30,6 +31,8 @@ switch (provider)
     default:
         throw new InvalidOperationException($"Неизвестное хранилище: {provider}.");
 }
+
+builder.AddNatsConsumer("nats");
 
 builder.Services.AddScoped<IClientService, ClientService>();
 builder.Services.AddScoped<ICarService, CarService>();

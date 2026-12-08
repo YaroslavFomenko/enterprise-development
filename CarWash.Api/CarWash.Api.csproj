@@ -23,6 +23,7 @@
         <ProjectReference Include="..\CarWash.Application\CarWash.Application.csproj" />
         <ProjectReference Include="..\CarWash.Domain\CarWash.Domain.csproj" />
         <ProjectReference Include="..\CarWash.Infrastructure.InMemory\CarWash.Infrastructure.InMemory.csproj" />
+        <ProjectReference Include="..\CarWash.Infrastructure.Nats\CarWash.Infrastructure.Nats.csproj" />
         <ProjectReference Include="..\CarWash.Infrastructure.PostgreSQL\CarWash.Infrastructure.PostgreSQL.csproj" />
         <ProjectReference Include="..\CarWash.ServiceDefaults\CarWash.ServiceDefaults.csproj" />
     </ItemGroup>
