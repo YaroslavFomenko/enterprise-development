@@ -16,11 +16,6 @@ public class CarWashAppFixture : IAsyncLifetime
     /// </summary>
     public HttpClient Client { get; private set; } = null!;
 
-    /// <summary>
-    /// Строка подключения к тестовой БД.
-    /// </summary>
-    public string ConnectionString { get; private set; } = null!;
-
     /// <inheritdoc />
     public async ValueTask InitializeAsync()
     {
@@ -33,11 +28,16 @@ public class CarWashAppFixture : IAsyncLifetime
         await _app.StartAsync(timeout.Token);
         
         await _app.ResourceNotifications.WaitForResourceHealthyAsync("api", timeout.Token);
-        
-        Client = _app.CreateHttpClient("api", "http");
 
-        ConnectionString = await _app.GetConnectionStringAsync("carwash", timeout.Token)
-                           ?? throw new InvalidOperationException("Нет строки подключения к тестовой БД.");
+        var handler = new HttpClientHandler
+        {
+            ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true
+        };
+        
+        Client = new HttpClient(handler)
+        {
+            BaseAddress = _app.GetEndpoint("api", "http")
+        };
     }
 
     /// <inheritdoc />

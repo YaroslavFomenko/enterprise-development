@@ -7,7 +7,7 @@ namespace CarWash.IntegrationTests;
 /// <summary>
 /// Интеграционные тесты API с PostgreSQL.
 /// </summary>
-public class PostgresApiTests(CarWashAppFixture fixture) : IClassFixture<CarWashAppFixture>
+public class ApiIntegrationTests(CarWashAppFixture fixture) : IClassFixture<CarWashAppFixture>
 {
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
 
