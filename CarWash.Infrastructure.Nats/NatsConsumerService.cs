@@ -50,19 +50,27 @@ public class NatsConsumerService(
 
         await foreach (var msg in consumer.ConsumeAsync<byte[]>(cancellationToken: stoppingToken))
         {
-            if (msg.Data is null)
+            try
+            {
+                if (msg.Data is null)
+                {
+                    continue;
+                }
+
+                Contract? contract = JsonSerializer.Deserialize(msg.Data, ContractJsonContext.Default.Contract);
+                if (contract is not null)
+                {
+                    await HandleAsync(contract, stoppingToken);
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Ошибка при обработке сообщения из NATS");
+            }
+            finally
             {
                 await msg.AckAsync(cancellationToken: stoppingToken);
-                continue;
             }
-
-            Contract? contract = JsonSerializer.Deserialize(msg.Data, ContractJsonContext.Default.Contract);
-            if (contract is not null)
-            {
-                await HandleAsync(contract, stoppingToken);
-            }
-
-            await msg.AckAsync(cancellationToken: stoppingToken);
         }
     }
 
@@ -121,8 +129,17 @@ public class NatsConsumerService(
 
         if (!_clientIdsByPhone.TryGetValue(contract.ClientPhone, out var clientId))
         {
-            logger.LogWarning("Владелец {Phone} не найден, автомобиль пропущен.", contract.ClientPhone);
-            return;
+            IClientService clientService = scope.ServiceProvider.GetRequiredService<IClientService>();
+            var allClients = await clientService.GetAllAsync(cancellationToken);
+            var dbClient = allClients.FirstOrDefault(c => c.Phone == contract.ClientPhone);
+            
+            if (dbClient == null)
+            {
+                logger.LogWarning("Владелец {Phone} не найден, автомобиль пропущен.", contract.ClientPhone);
+                return;
+            }
+            clientId = dbClient.Id;
+            _clientIdsByPhone[contract.ClientPhone] = clientId;
         }
 
         ICarService carService = scope.ServiceProvider.GetRequiredService<ICarService>();
@@ -137,14 +154,32 @@ public class NatsConsumerService(
     {
         if (!_clientIdsByPhone.TryGetValue(contract.ClientPhone, out var clientId))
         {
-            logger.LogWarning("Клиент {Phone} не найден, заказ пропущен.", contract.ClientPhone);
-            return;
+            IClientService clientService = scope.ServiceProvider.GetRequiredService<IClientService>();
+            var allClients = await clientService.GetAllAsync(cancellationToken);
+            var dbClient = allClients.FirstOrDefault(c => c.Phone == contract.ClientPhone);
+            
+            if (dbClient == null)
+            {
+                logger.LogWarning("Клиент {Phone} не найден, заказ пропущен.", contract.ClientPhone);
+                return;
+            }
+            clientId = dbClient.Id;
+            _clientIdsByPhone[contract.ClientPhone] = clientId;
         }
 
         if (!_carIdsByPlate.TryGetValue(contract.CarLicensePlate, out var carId))
         {
-            logger.LogWarning("Автомобиль {Plate} не найден, заказ пропущен.", contract.CarLicensePlate);
-            return;
+            ICarService carService = scope.ServiceProvider.GetRequiredService<ICarService>();
+            var allCars = await carService.GetAllAsync(cancellationToken);
+            var dbCar = allCars.FirstOrDefault(c => c.LicensePlate == contract.CarLicensePlate);
+            
+            if (dbCar == null)
+            {
+                logger.LogWarning("Автомобиль {Plate} не найден, заказ пропущен.", contract.CarLicensePlate);
+                return;
+            }
+            carId = dbCar.Id;
+            _carIdsByPlate[contract.CarLicensePlate] = carId;
         }
 
         if (_serviceIdsByName.Count == 0)
