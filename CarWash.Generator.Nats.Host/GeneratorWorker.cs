@@ -37,18 +37,34 @@ public class GeneratorWorker(
 
         var jsContext = new NatsJSContext(natsConnection);
         
-        await jsContext.CreateStreamAsync(new StreamConfig
+        try
         {
-            Name = "CONTRACTS",
-            Subjects = [Subject],
-            Storage = StreamConfigStorage.File
-        });
+            await jsContext.CreateStreamAsync(new StreamConfig
+            {
+                Name = "CONTRACTS",
+                Subjects = [Subject],
+                Storage = StreamConfigStorage.File
+            });
+            logger.LogInformation("Stream CONTRACTS создан.");
+        }
+        catch (NatsJSApiException ex) when (ex.Message.Contains("already exists"))
+        {
+            logger.LogInformation("Stream CONTRACTS уже существует.");
+        }
 
         foreach (Contract contract in contracts)
         {
-            var payload = JsonSerializer.SerializeToUtf8Bytes(contract, ContractJsonContext.Default.Contract);
-            await jsContext.PublishAsync(Subject, payload, cancellationToken: stoppingToken);
-            logger.LogInformation("Опубликован контракт {Type}.", contract.GetType().Name);
+            try
+            {
+                var payload = JsonSerializer.SerializeToUtf8Bytes(contract, ContractJsonContext.Default.Contract);
+                await jsContext.PublishAsync(Subject, payload, cancellationToken: stoppingToken);
+                logger.LogInformation("Опубликован контракт {Type}.", contract.GetType().Name);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Ошибка при публикации контракта {Type}.", contract.GetType().Name);
+            }
+            
             await Task.Delay(delayMilliseconds, stoppingToken);
         }
 
